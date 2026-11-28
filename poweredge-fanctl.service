@@ -1,0 +1,17 @@
+[Unit]
+Description=poweredge-fanctl - temperature-curve fan control (Dell PowerEdge, IPMI)
+After=network.target
+Documentation=https://github.com/istvandocsa/poweredge-fanctl
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/poweredge-fanctl -config /etc/poweredge-fanctl.toml
+# Whatever happens to the process (crash, kill -9, watchdog), give the fans back to iDRAC:
+ExecStopPost=/usr/bin/ipmitool raw 0x30 0x30 0x01 0x01
+# a cycle can take ~3 min when ipmitool/smartctl hit their timeouts; the watchdog must be longer
+WatchdogSec=300
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,49 @@
+# poweredge-fanctl configuration. Most people only need the first line:
+
+profile = "balanced"   # quiet | balanced | cool
+#   quiet    lets every component use more of its headroom before the fans speed up (floor 12 %)
+#   balanced the defaults (floor 15 %)
+#   cool     keeps more headroom everywhere (floor 25 %)
+# The fail-safe points (when iDRAC takes over) are the same in every profile.
+
+# Everything below is optional. With an empty file the daemon discovers every
+# temperature it can read (CPU, NVMe, disks, GPU/NIC/DIMM sensors, all BMC sensors, exhaust - inlet) and
+# judges each sensor by the headroom to its OWN limit (tempN_max/_crit, drive trip/warning temperature,
+# BMC upper non-critical threshold). It starts in dry-run: set dry_run = false on purpose.
+
+[general]
+# interval_s   = 15     # control cycle
+# stale_s      = 180    # older readings do not count
+# min_percent  = 15     # floor (default from the profile; keep enough airflow for sensorless cards)
+# max_percent  = 100
+# down_delay_s = 300    # slow down only after the target stayed lower this long ...
+# down_step    = 2      # ... and by at most this many percent per cycle (up is immediate)
+# deadband     = 5      # a target less than this many percent lower does not slow the fans
+# up_deadband  = 2      # a target less than this many percent higher does not speed them up
+# smooth_s     = 90     # exponential average per sensor (the fail-safe always checks the raw value)
+# reassert_s   = 300    # re-send manual mode + speed (a BMC reset silently returns to automatic)
+# rediscover_s = 600    # look for added/removed hardware (hot-plugged disks, ...)
+# metrics_file = "/var/lib/node_exporter/textfile_collector/fanctl.prom"
+# dry_run      = true
+
+[auto]
+# enabled  = true
+# disks    = true       # smartctl for disks without hwmon (SAS, SATA without drivetemp)
+# airflow  = true       # exhaust - inlet from the BMC
+# required = ["cpu"]    # discovered groups that must report, else iDRAC takes over
+# exclude  = ["^disks/sda$", "^bmc/Temp \\(0xe\\)$"]   # regexps on "<group>/<sensor>"
+
+# Margins in degrees C below each sensor's limit: >= start -> min %, <= full -> max %, <= failsafe -> iDRAC.
+# Defaults (balanced; quiet x0.75, cool x1.4 on start/full): cpu 35/10/3, nvme 25/6/2, disks 25/8/3 (default_limit 60 for SATA without one), bmc 20/5/1,
+# gpu/nic/memory/chipset/other 30/8/2.
+# [auto.margins.cpu]
+# start = 40
+# full = 12
+
+# Explicit groups replace a discovered group of the same name (or add one), e.g. a fixed curve:
+# [groups.exhaust]
+# source    = "ipmi"
+# sdr_regex = "(?i)exhaust"
+# mode      = "curve"
+# curve     = [[35, 15], [45, 35], [50, 60]]
+# critical  = 60
